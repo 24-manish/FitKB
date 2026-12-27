@@ -1,6 +1,7 @@
 import { loadImage, makeCanvas } from '../lib/canvas';
 import { compressExact } from '../lib/compress-image';
-import { compose, fit, MAX_ZOOM, minZoom, pan, pictureHeight, turn, type View } from '../lib/crop';
+import { compose, fit, inkOnWhite, MAX_ZOOM, minZoom, pan, pictureHeight, turn, type Picture, type View } from '../lib/crop';
+import { inkBounds, removePaper } from '../lib/sign-pdf';
 import { $, addResult, baseName, clearResults, KB, onFiles, run, setStatus, UserError } from '../lib/ui';
 
 const stage = $<HTMLCanvasElement>('#stage');
@@ -8,6 +9,8 @@ const zoom = $<HTMLInputElement>('#zoom');
 const make = $<HTMLButtonElement>('#make');
 const input = (id: string) => $<HTMLInputElement>(`#${id}`);
 const [width, height, dpi, max, min, caption, name, date] = ['width', 'height', 'dpi', 'max', 'min', 'caption', 'name', 'date'].map(input);
+const clean = input('clean');
+const ink = $<HTMLSelectElement>('#ink');
 const unit = $<HTMLSelectElement>('#unit');
 const presets = [...document.querySelectorAll<HTMLButtonElement>('[data-w]')];
 
@@ -16,10 +19,18 @@ const PREVIEW = 2000;
 const MAX_PIXELS = 16_000_000;
 
 let file: File;
-let full: ImageBitmap | null = null;
-/** A smaller copy, so dragging stays smooth. */
-let small: HTMLCanvasElement;
-let view: View = { x: 0.5, y: 0.5, zoom: 1, turns: 0 };
+let photo: ImageBitmap | null = null;
+/** A smaller copy of the photo, so dragging stays smooth. */
+let copy: HTMLCanvasElement;
+/** The cleaned-up signature, while that option is on, and the photo's view to go back to. */
+let signature: { canvas: HTMLCanvasElement; before: View } | null = null;
+/** What is being cropped: `full` for the result and `small` for the preview. */
+let full: Picture | null = null;
+let small: Picture;
+const START: View = { x: 0.5, y: 0.5, zoom: 1, turns: 0 };
+let view = START;
+/** Keep all of the picture in the frame, whatever its shape, until the user zooms. */
+let whole = false;
 /** Last valid output size in pixels. */
 let size = { w: 413, h: 531 };
 /** Goes up with every change, so a result for old settings is never shown. */
@@ -43,7 +54,7 @@ const frame = () => [size.w, pictureHeight(size.h, lines().length)] as const;
 function draw() {
   if (!full) return;
   const [w, h] = frame();
-  view = fit(small, view, w, h);
+  view = fit(small, whole ? { ...view, zoom: 0 } : view, w, h);
   zoom.min = String(Math.log2(minZoom(small, view.turns, w, h)));
   zoom.max = String(Math.log2(MAX_ZOOM));
   zoom.value = String(Math.log2(view.zoom));
@@ -109,7 +120,7 @@ caption.addEventListener('change', () => {
 });
 
 // ---------- moving the picture ----------
-const setZoom = (value: number) => { view = fit(small, { ...view, zoom: value }, ...frame()); changed(); };
+const setZoom = (value: number) => { whole = false; view = fit(small, { ...view, zoom: value }, ...frame()); changed(); };
 const move = (dx: number, dy: number) => { view = pan(small, view, ...frame(), dx, dy); changed(); };
 zoom.addEventListener('input', () => setZoom(2 ** zoom.valueAsNumber));
 $('#rotate').addEventListener('click', () => { view = turn(view); changed(); });
@@ -145,6 +156,49 @@ stage.addEventListener('keydown', (e) => {
   keys[e.key]();
 });
 
+// ---------- cleaning up a signature ----------
+function showPhoto() {
+  if (signature) { view = signature.before; signature.canvas.width = 0; }
+  signature = null;
+  whole = false;
+  full = photo;
+  small = copy;
+  clean.checked = false;
+  $('#ink-field').hidden = true;
+  changed();
+}
+
+function cleanUp() {
+  const { canvas, ctx } = makeCanvas(copy.width, copy.height);
+  ctx.drawImage(copy, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  removePaper(pixels);
+  const box = inkBounds(pixels);
+  if (!box) {
+    showPhoto();
+    throw new UserError("Couldn't find a signature in this picture. Use a dark pen on plain white paper.");
+  }
+  ctx.putImageData(pixels, 0, 0);
+  const done = inkOnWhite(canvas, box, ink.value === 'black');
+  canvas.width = 0; // frees memory on phones
+  if (signature) signature.canvas.width = 0;
+  else { signature = { canvas: done, before: view }; view = { ...START, turns: view.turns }; whole = true; }
+  signature.canvas = done;
+  full = small = done;
+  $('#ink-field').hidden = false;
+  changed();
+}
+
+const startCleaning = () => run(null, async () => {
+  const load = loads;
+  changed();
+  setStatus('Cleaning up the signature…');
+  await new Promise((ok) => setTimeout(ok, 30)); // lets the message appear first
+  if (load === loads && clean.checked) cleanUp();
+});
+clean.addEventListener('change', () => { if (clean.checked) void startCleaning(); else showPhoto(); });
+ink.addEventListener('change', () => void startCleaning());
+
 // ---------- opening and saving ----------
 onFiles(([chosen]) => run(null, async () => {
   const load = ++loads;
@@ -157,15 +211,16 @@ onFiles(([chosen]) => run(null, async () => {
     throw e;
   }
   if (load !== loads) return bitmap.close();
-  full?.close();
-  full = bitmap;
+  photo?.close();
+  photo = bitmap;
   file = chosen;
   const k = Math.min(1, PREVIEW / Math.max(bitmap.width, bitmap.height));
-  const copy = makeCanvas(bitmap.width * k, bitmap.height * k, '#fff');
-  copy.ctx.imageSmoothingQuality = 'high';
-  copy.ctx.drawImage(bitmap, 0, 0, copy.canvas.width, copy.canvas.height);
-  small = copy.canvas;
-  view = { x: 0.5, y: 0.5, zoom: 1, turns: 0 };
+  const smaller = makeCanvas(bitmap.width * k, bitmap.height * k, '#fff');
+  smaller.ctx.imageSmoothingQuality = 'high';
+  smaller.ctx.drawImage(bitmap, 0, 0, smaller.canvas.width, smaller.canvas.height);
+  copy = smaller.canvas;
+  showPhoto();
+  view = START;
   $('#editor').hidden = false;
   settingsChanged();
 }));
@@ -187,7 +242,7 @@ make.addEventListener('click', () => run(make, async () => {
   if (mine !== version) return;
   const notes = [`${w} × ${h} pixels.`];
   if (r.padded) notes.push('Blank data was added to reach the smallest size. It does not change the picture.');
-  if (edges) notes.push('The picture does not fill the frame, so the edges are white.');
+  if (edges && !signature) notes.push('The picture does not fill the frame, so the edges are white.');
   const warnings: string[] = [];
   if (scale > 1.2) warnings.push('This part of the picture had to be enlarged, so it may look soft. Use a larger photo or zoom out if you can.');
   if (r.quality < 0.5) warnings.push('Quality is low at this KB limit, so check that the picture is still clear.');

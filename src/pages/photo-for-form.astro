@@ -43,6 +43,8 @@ const presets = [
         <label class="field">Largest KB <input id="max" type="number" inputmode="decimal" min="1" step="any" value="50" /></label>
         <label class="field">Smallest KB <input id="min" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional" /></label>
       </div>
+      <label class="check"><input id="clean" type="checkbox" /> Clean up signature</label>
+      <label id="ink-field" class="field" hidden>Ink <select id="ink"><option value="photo">As photographed</option><option value="black">Black</option></select></label>
       <label class="check"><input id="caption" type="checkbox" /> Print a name and date below the photo</label>
       <div id="caption-fields" class="row" hidden>
         <label class="field">Name <input id="name" type="text" maxlength="40" autocomplete="off" /></label>
@@ -66,7 +68,9 @@ const presets = [
     <h3>How does the smallest KB setting work?</h3>
     <p>The tool first saves the picture at the best quality it can. If the file is still too small, it adds blank data to reach the minimum. That doesn't change how the picture looks, and the result tells you when it has been done.</p>
     <h3>How do I prepare a signature?</h3>
-    <p>Sign on plain white paper and take the photo in good light. Zoom in until the signature nearly fills the frame. If its ends are cut off, zoom out and the extra space becomes white.</p>
+    <p>Sign with a dark pen on plain white paper, and take the photo so that only the paper is in it. Then tick Clean up signature. It makes the paper white and trims the picture to the signature. Choose black ink if your form asks for it.</p>
+    <h3>Why are there extra marks around my cleaned signature?</h3>
+    <p>Ruled lines, printed text and the edge of the paper can be mistaken for ink. Crop them out of the photo first, or sign on a blank sheet and take a new one.</p>
     <h3>Will the form accept my photo?</h3>
     <p>This tool gets the size right, but it can't check the form's other rules, such as background colour, a recent photo or no glasses. Read those before you submit.</p>
   </Fragment>
@@ -91,6 +95,7 @@ const presets = [
   .settings input[type=number] { width: 5.4em; }
   .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
   .check input { width: 20px; height: 20px; flex: none; }
+  #ink-field { justify-items: start; margin-bottom: 8px; }
   #caption-fields { margin-top: 4px; }
   #caption-fields label { flex: 1 1 130px; min-width: 0; }
   #caption-fields input { width: 100%; }

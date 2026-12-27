@@ -84,3 +84,19 @@ export function compose(p: Picture, view: View, w: number, h: number, lines: str
   });
   return { canvas: out.canvas, scale, textSize, edges: pw * scale < w - 1 || ph * scale < top - 1 };
 }
+
+/** Puts the ink found inside `box` of a see-through picture on white paper with a small margin. */
+export function inkOnWhite(ink: HTMLCanvasElement, box: { x: number; y: number; width: number; height: number }, black: boolean) {
+  const margin = Math.ceil(Math.max(box.width, box.height) * 0.04);
+  const { canvas, ctx } = makeCanvas(box.width + 2 * margin, box.height + 2 * margin);
+  ctx.drawImage(ink, box.x, box.y, box.width, box.height, margin, margin, box.width, box.height);
+  if (black) {
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}

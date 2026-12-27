@@ -18,6 +18,12 @@ const quarters = (w, h) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000
   Object.values(COLOURS).map((c, i) => `<rect x="${(i % 2) * w / 2}" y="${(i >> 1) * h / 2}" width="${w / 2}" height="${h / 2}" fill="rgb(${c})"/>`).join('')}</svg>`));
 const noise = Buffer.alloc(1600 * 2000 * 3);
 for (let i = 0, seed = 7; i < noise.length; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; noise[i] = 60 + ((seed >> 16) % 140); }
+async function paper(marks) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f6f1e2"/><stop offset="1" stop-color="#9c978a"/></linearGradient><rect width="1600" height="1200" fill="url(#g)"/>${marks}</svg>`;
+  const { data, info } = await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0, s = 7; i < data.length; i++) { s = (s * 16807) % 2147483647; data[i] = Math.max(0, Math.min(255, data[i] + (s % 17) - 8)); }
+  return sharp(data, { raw: info }).jpeg({ quality: 85 }).toBuffer();
+}
 const f = {
   quarters: await put('quarters.jpg', await quarters(1200, 1200).jpeg({ quality: 95 }).toBuffer()),
   wide: await put('wide.png', await quarters(1600, 400).png().toBuffer()),
@@ -26,6 +32,9 @@ const f = {
   noisy: await put('noisy.jpg', await sharp(noise, { raw: { width: 1600, height: 2000, channels: 3 } }).jpeg({ quality: 90 }).toBuffer()),
   tiny: await put('tiny.jpg', await quarters(60, 80).jpeg().toBuffer()),
   ink: await put('ink.png', await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="600"><path d="M200 400 C400 0 500 700 700 250 S1000 500 1200 200" stroke="#113" stroke-width="14" fill="none"/></svg>')).png().toBuffer()),
+  blank: await put('blank.jpg', await paper('')),
+  // Small, off-centre signature on yellowish paper with a shadow across it.
+  signed: await put('signed.jpg', await paper('<path d="M300 300 L900 300 L900 500 L300 500 Z M300 300 L900 500" stroke="#223a8c" stroke-width="14" fill="none"/>')),
   broken: await put('broken.jpg', Buffer.from('not a picture')),
 };
 
@@ -139,8 +148,9 @@ const cases = {
     const page = await open(b, f.quarters);
     await px(page, 300, 300, 100);
     await set(page, { zoom: 1 }); // twice as large: half the picture is visible
-    const box = await (await page.$('#stage')).boundingBox();
     const drag = async (dx, dy) => {
+      await page.$eval('#stage', (e) => e.scrollIntoView({ block: 'center' })); // pressing Make can scroll it away
+      const box = await (await page.$('#stage')).boundingBox();
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
       await page.mouse.move(x, y); await page.mouse.down();
       await page.mouse.move(x + dx * box.width, y + dy * box.height, { steps: 6 });
@@ -202,6 +212,60 @@ const cases = {
     await px(page, 100, 120, 100);
     await set(page, { name: 'A very long name that fills the box here' });
     assert.match((await make(page)).note, /very small/);
+  },
+  async 'signature clean-up'(b) {
+    const page = await open(b, f.signed);
+    const status = (re) => page.waitForFunction((s) => new RegExp(s).test(document.querySelector('#status').textContent), {}, re);
+    await px(page, 420, 180, 20, 10);
+    const before = await make(page);
+    assert.ok(Math.max(...before.at(0.97, 0.95)) < 235, 'paper is grey before');
+    await page.click('#clean');
+    await page.waitForSelector('#ink-field:not([hidden])'); await settle(page);
+    // Signature is 614x214 plus a margin, so its height fills the frame and all of it shows.
+    const ends = (r) => {
+      const xs = [], ys = []; let grey = 0;
+      for (let y = 0.5; y < 180; y++) for (let x = 0.5; x < 420; x++) {
+        const c = r.at(x / 420, y / 180);
+        if (Math.min(...c) < 128) { xs.push(x); ys.push(y); } else if (Math.min(...c) < 235) grey++;
+      }
+      return { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round), grey, ink: xs.length };
+    };
+    let r = await make(page), e = ends(r);
+    assert.deepEqual([r.meta.width, r.meta.height], [420, 180]);
+    assert.ok(r.bytes.length >= 10_240 && r.bytes.length <= 20_000, `${r.bytes.length}`);
+    const scale = Math.min(420 / 664, 180 / 264), want = [210 - 307 * scale, 90 - 107 * scale, 210 + 307 * scale, 90 + 107 * scale];
+    assert.ok(e.box.every((v, i) => Math.abs(v - want[i]) < 4), `ink at ${e.box}, want ${want.map(Math.round)}`);
+    assert.ok(e.grey < e.ink, `${e.grey} grey and ${e.ink} ink pixels`);
+    near(r.at(0.98, 0.95), WHITE, 'paper'); near(r.at(0.5, 0.2), WHITE, 'inside');
+    const left = [(want[0] + 7 * scale) / 420, 0.7];
+    let c = r.at(...left);
+    assert.ok(c[2] > c[0] + 40, `ink stays blue: ${c}`);
+    assert.doesNotMatch(r.note, /edges are white/);
+    await writeFile(path.join(dir, 'signature.jpg'), r.bytes);
+
+    await set(page, { ink: 'black' });
+    await page.waitForFunction(() => !document.querySelector('#status').textContent); await settle(page);
+    c = (r = await make(page)).at(...left);
+    assert.ok(Math.max(...c) < 70 && Math.max(...c) - Math.min(...c) < 25, `ink is black: ${c}`);
+    await page.screenshot({ path: path.join(dir, 'signature-page.png') });
+
+    // A new shape still shows the whole signature.
+    await px(page, 200, 400, 20);
+    r = await make(page);
+    const row = Array.from({ length: 200 }, (_, x) => x).filter((x) => Math.max(...r.at((x + 0.5) / 200, 0.47)) < 128);
+    assert.ok(row[0] > 3 && row[0] < 14 && r.at(0.99, 0.5)[0] > 240, `ink starts at ${row[0]}`);
+
+    await page.click('#clean'); await settle(page);
+    await px(page, 420, 180, 20, 10);
+    assert.deepEqual((await make(page)).bytes, before.bytes, 'unticking restores the photo');
+
+    await page.click('#clean'); await page.waitForSelector('#ink-field:not([hidden])');
+    await choose(page, f.blank);
+    assert.equal(await page.$eval('#clean', (x) => x.checked), false, 'off again for a new picture');
+    await page.click('#clean');
+    await status("Couldn't find a signature");
+    assert.equal(await page.$eval('#clean', (x) => x.checked), false);
+    assert.ok((await make(page)).data, 'the photo can still be used');
   },
   async 'warnings, errors and stale results'(b) {
     const page = await open(b, f.noisy);
