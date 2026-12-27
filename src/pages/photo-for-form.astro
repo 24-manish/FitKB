@@ -1,0 +1,100 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Dropzone from '../components/Dropzone.astro';
+const presets = [
+  { name: 'Passport photo', size: '3.5 × 4.5 cm', w: 3.5, h: 4.5, unit: 'cm' },
+  { name: 'Photo', size: '200 × 230 px', w: 200, h: 230, unit: 'px' },
+  { name: 'Square', size: '5 × 5 cm', w: 5, h: 5, unit: 'cm' },
+  { name: 'Signature', size: '140 × 60 px', w: 140, h: 60, unit: 'px' },
+];
+---
+<Tool
+  slug="photo-for-form"
+  title="Resize photo and signature for online forms: exact pixels, cm and KB | FitKB"
+  description="Crop a photo or signature to the exact width, height and KB size your form asks for. Add a name and date if needed. Works in your browser with no upload."
+  heading="Photo for form"
+  intro="Crop a photo or signature to the exact width, height and KB your form asks for."
+>
+  <Dropzone accept="image/*" label="Choose a picture" hint="or drop it here. JPG, PNG or WebP" />
+
+  <div id="editor" hidden>
+    <div class="crop">
+      <canvas id="stage" tabindex="0" role="group" aria-label="Crop preview" aria-describedby="keys"></canvas>
+      <div class="row">
+        <label class="field zoom">Zoom <input id="zoom" type="range" step="any" /></label>
+        <button id="rotate" class="quiet" type="button">Rotate</button>
+      </div>
+      <p id="keys" class="hint">Drag the picture to move it. On a keyboard, use the arrow keys to move, and + and − to zoom.</p>
+    </div>
+
+    <div class="settings">
+      <div class="presets" role="group" aria-label="Starting sizes">
+        {presets.map((p) => <button type="button" class="quiet" data-w={p.w} data-h={p.h} data-unit={p.unit} aria-pressed="false"><span>{p.name}<small>{p.size}</small></span></button>)}
+      </div>
+      <p class="hint">These are only starting points. Use the numbers your form gives.</p>
+      <div class="row">
+        <label class="field">Width <input id="width" type="number" inputmode="decimal" min="0" step="any" value="3.5" /></label>
+        <label class="field">Height <input id="height" type="number" inputmode="decimal" min="0" step="any" value="4.5" /></label>
+        <label class="field">Unit <select id="unit"><option value="px">pixels</option><option value="cm" selected>cm</option><option value="mm">mm</option></select></label>
+        <label class="field" id="dpi-field">DPI <input id="dpi" type="number" inputmode="numeric" min="50" max="1200" value="300" /></label>
+      </div>
+      <p id="pixels" class="hint"></p>
+      <div class="row">
+        <label class="field">Largest KB <input id="max" type="number" inputmode="decimal" min="1" step="any" value="50" /></label>
+        <label class="field">Smallest KB <input id="min" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional" /></label>
+      </div>
+      <label class="check"><input id="caption" type="checkbox" /> Print a name and date below the photo</label>
+      <div id="caption-fields" class="row" hidden>
+        <label class="field">Name <input id="name" type="text" maxlength="40" autocomplete="off" /></label>
+        <label class="field">Date <input id="date" type="text" maxlength="20" autocomplete="off" /></label>
+      </div>
+      <button id="make" type="button">Make picture</button>
+    </div>
+  </div>
+
+  <Fragment slot="help">
+    <h2>How to prepare a photo for a form</h2>
+    <ol>
+      <li>Choose your photo or signature.</li>
+      <li>Enter the width, height and KB limits from the form's instructions.</li>
+      <li>Drag and zoom until the picture sits well in the frame.</li>
+      <li>Press Make picture, check the result, and download the JPG.</li>
+    </ol>
+    <h2>Questions</h2>
+    <h3>The form gives the size in cm. Which DPI should I use?</h3>
+    <p>Use the DPI the form asks for. If it doesn't mention one, 300 is usual for printing. If the KB limit is hard to meet, 200 DPI gives a smaller file.</p>
+    <h3>How does the smallest KB setting work?</h3>
+    <p>The tool first saves the picture at the best quality it can. If the file is still too small, it adds blank data to reach the minimum. That doesn't change how the picture looks, and the result tells you when it has been done.</p>
+    <h3>How do I prepare a signature?</h3>
+    <p>Sign on plain white paper and take the photo in good light. Zoom in until the signature nearly fills the frame. If its ends are cut off, zoom out and the extra space becomes white.</p>
+    <h3>Will the form accept my photo?</h3>
+    <p>This tool gets the size right, but it can't check the form's other rules, such as background colour, a recent photo or no glasses. Read those before you submit.</p>
+  </Fragment>
+</Tool>
+
+<script>
+  import '../scripts/photo-for-form.ts';
+</script>
+
+<style>
+  #editor { display: grid; gap: 8px 32px; }
+  .crop, .settings { min-width: 0; }
+  #stage { display: block; margin-inline: auto; width: 100%; height: auto; border: 1px solid var(--line); background: #fff; cursor: grab; touch-action: none; }
+  #stage:active { cursor: grabbing; }
+  #stage:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .zoom { flex: 1; min-width: 0; }
+  .zoom input { width: 100%; min-height: 28px; accent-color: var(--accent); }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .presets button { padding: 7px 8px; }
+  .presets small { display: block; font-weight: 400; }
+  .settings .row { align-items: end; }
+  .settings input[type=number] { width: 5.4em; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .check input { width: 20px; height: 20px; flex: none; }
+  #caption-fields { margin-top: 4px; }
+  #caption-fields label { flex: 1 1 130px; min-width: 0; }
+  #caption-fields input { width: 100%; }
+  #make { margin-top: 10px; }
+  @media (max-width: 480px) { #make { width: 100%; } }
+  @media (min-width: 760px) { #editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+</style>

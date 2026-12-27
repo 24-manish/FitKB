@@ -21,6 +21,21 @@ async function isJpeg(file: Blob) {
   return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 }
 
+/** Finds the best quality from `low` to `top` that fits. `best` is the picture already made at `low`. */
+async function raiseQuality(encode: (quality: number) => Promise<Blob>, limit: number, best: Blob, low: number, top: number) {
+  let quality = low;
+  let high = top;
+  for (let i = 0; i < 7; i++) {
+    const mid = i ? (low + high) / 2 : top;
+    const blob = await encode(mid);
+    if (blob.size <= limit) {
+      low = mid; best = blob; quality = mid;
+      if (mid === top) break;
+    } else high = mid;
+  }
+  return { blob: best, quality };
+}
+
 /** Makes a JPG of at most `limit` bytes, keeping as many pixels as a decent quality allows. */
 export async function compressImage(file: File, limit: number): Promise<Compressed> {
   const bitmap = await loadImage(file);
@@ -69,19 +84,39 @@ export async function compressImage(file: File, limit: number): Promise<Compress
       draw(low);
     }
     // Use up the room that is left with better quality.
-    let quality = FLOOR;
-    let [low, high] = [FLOOR, TOP];
-    for (let i = 0; i < 7; i++) {
-      const mid = i ? (low + high) / 2 : TOP;
-      const blob = await encode(mid);
-      if (blob.size <= limit) {
-        low = mid; best = blob; quality = mid;
-        if (mid === TOP) break;
-      } else high = mid;
-    }
-    return done(best, quality);
+    const { blob, quality } = await raiseQuality(encode, limit, best, FLOOR, TOP);
+    return done(blob, quality);
   } finally {
     bitmap.close();
     work.width = work.height = 0;
   }
+}
+
+/** Adds the print resolution and, if the file is under `min` bytes, blank comment data. Neither changes the picture. */
+async function finishJpeg(blob: Blob, min: number, dpi?: number) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const jfif = bytes[2] === 0xff && bytes[3] === 0xe0 && String.fromCharCode(...bytes.subarray(6, 10)) === 'JFIF';
+  if (jfif && dpi) bytes.set([1, dpi >> 8, dpi & 255, dpi >> 8, dpi & 255], 13);
+  const at = jfif ? 4 + (bytes[4] << 8 | bytes[5]) : 2;
+  const comments: Uint8Array<ArrayBuffer>[] = [];
+  for (let need = min - bytes.length; need > 0;) {
+    const size = Math.max(4, Math.min(need, 65_537)); // marker, length, then up to 65,533 bytes
+    const c = new Uint8Array(size).fill(0x20);
+    c.set([0xff, 0xfe, (size - 2) >> 8, (size - 2) & 255]);
+    comments.push(c);
+    need -= size;
+  }
+  return { blob: new Blob([bytes.subarray(0, at), ...comments, bytes.subarray(at)], { type: 'image/jpeg' }), padded: comments.length > 0 };
+}
+
+/** Makes a JPG from `min` to `limit` bytes without changing the width or height. */
+export async function compressExact(canvas: HTMLCanvasElement, { limit, min = 0, dpi }: { limit: number; min?: number; dpi?: number }) {
+  const encode = (quality: number) => toBlob(canvas, 'image/jpeg', quality);
+  const first = await encode(LAST_QUALITY);
+  if (first.size > limit) {
+    throw new UserError(`Couldn't get ${canvas.width} × ${canvas.height} pixels under ${formatSize(limit)}. The smallest we could make it is ${formatSize(first.size)}. Try a higher limit or a smaller width and height.`);
+  }
+  let best = await raiseQuality(encode, limit, first, LAST_QUALITY, TOP);
+  if (best.blob.size < min && best.quality === TOP) best = await raiseQuality(encode, limit, best.blob, TOP, 1);
+  return { quality: best.quality, ...(await finishJpeg(best.blob, min, dpi)) };
 }

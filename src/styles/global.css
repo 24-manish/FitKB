@@ -34,7 +34,7 @@ a { color:var(--accent); }
 .menu summary { list-style:none; cursor:pointer; min-height:44px; padding:8px 16px; border:1px solid #ffffff66; border-radius:8px; font-weight:600; } .menu summary::-webkit-details-marker { display:none; }
 .menu nav { position:absolute; right:0; top:calc(100% + 8px); z-index:10; width:220px; padding:8px; display:grid; background:#fff; border-radius:var(--r); box-shadow:0 12px 32px #02251959; }
 .menu nav a { color:var(--ink); padding:10px 12px; } .menu nav a:hover { background:var(--tint); } .menu nav a[aria-current] { color:var(--accent); box-shadow:none; }
-@media (min-width:900px) { .wide { display:flex; } .menu { display:none; } }
+@media (min-width:960px) { .wide { display:flex; } .menu { display:none; } }
 .hero { padding-block:clamp(20px,5vw,48px) 8px; }
 .intro { max-width:56ch; text-wrap:pretty; margin:.6em 0 0; font-size:1.15rem; color:#dcece3; }
 /* Same height on every tool page: one line of intro, or room for two on phones. */
