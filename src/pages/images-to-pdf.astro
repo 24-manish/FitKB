@@ -1,0 +1,45 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Dropzone from '../components/Dropzone.astro';
+---
+<Tool
+  slug="images-to-pdf"
+  title="Images to PDF: join JPG and PNG photos into one PDF | FitKB"
+  description="Turn photos of certificates, marksheets and other documents into one PDF. Reorder and rotate them first. Works in your browser with no upload."
+  heading="Images to PDF"
+  intro="Turn photos of your documents into one PDF, one picture per page."
+>
+  <Dropzone accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple label="Add pictures" hint="JPG, PNG or WebP. You can add more later." />
+  <div id="workspace" hidden>
+    <div class="bar"><span class="hint">Pages follow this order. Use the arrows, or drag with a mouse.</span><button id="clear" class="quiet" type="button">Remove all</button></div>
+    <ol id="grid" role="list" aria-label="Pictures in page order"></ol>
+    <div id="options" class="row">
+      <label class="field">Page size
+        <select id="page-size"><option value="a4">A4</option><option value="picture">Same as picture</option></select>
+      </label>
+      <label class="field">Margin
+        <select id="margin"><option value="none">None</option><option value="small">Small</option></select>
+      </label>
+    </div>
+    <button id="make" type="button">Make PDF</button>
+  </div>
+  <script>import '/src/scripts/images-to-pdf.ts';</script>
+
+  <Fragment slot="help">
+    <h2>How to make a PDF from photos</h2>
+    <ol>
+      <li>Add your pictures. You can choose several at once.</li>
+      <li>Use the arrows to put them in order. Turn any that are sideways.</li>
+      <li>Choose the page size and margin, then press Make PDF.</li>
+    </ol>
+    <h2>Questions</h2>
+    <h3>Are my photos uploaded?</h3>
+    <p>No. The PDF is made on your own phone or computer. Your photos are never sent to us.</p>
+    <h3>Which page size should I choose?</h3>
+    <p>Choose A4 for documents you may print. Each page turns upright or sideways to match its picture. "Same as picture" leaves no white space around the picture unless you add a margin.</p>
+    <h3>The PDF is too big for my form. What can I do?</h3>
+    <p>Put it through <a href="/compress-pdf">Compress PDF</a>. Cropping out the table or background before you add a photo also helps.</p>
+    <h3>Will the text stay readable?</h3>
+    <p>Very large photos are reduced to 3000 pixels on the long side, which is still sharp on an A4 page. If the photo itself is blurred or dark, take it again in good light with the phone held flat above the paper.</p>
+  </Fragment>
+</Tool>

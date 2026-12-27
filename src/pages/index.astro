@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolCards from '../components/ToolCards.astro';
+---
+<Base title="FitKB: get photos and PDFs under the size limit" description="Free tools to compress, convert, merge and sign files for online forms. Everything runs in your browser, so files are never uploaded.">
+  <div slot="hero" class="home">
+    <div>
+      <h1>Make your file fit the form</h1>
+      <p class="intro">Photo too big? Certificates in five separate files? Fix them here in your browser, without uploading anything.</p>
+      <p class="row"><a class="btn gold" href="/compress-image">Compress a photo</a><a class="btn ghost" href="/compress-pdf">Compress a PDF</a></p>
+    </div>
+    <div class="form" aria-hidden="true">
+      <div class="lines">
+        <p>Application form</p>
+        <span>Name</span><i></i><span>Photo, max 50 KB</span>
+        <div class="meter"><b></b></div>
+        <div class="sizes"><s>3.8 MB</s><strong>48 KB</strong></div>
+      </div>
+      <div class="photo">
+        <svg viewBox="0 0 70 90"><rect width="70" height="90" fill="#cfe6d9"/><path d="M8 90c0-20 12-27 27-27s27 7 27 27z" fill="#0b6b45"/><path d="M28 50h14v14a7 7 0 0 1-14 0z" fill="#b9794f"/><ellipse cx="35" cy="39" rx="14" ry="17" fill="#cc8d61"/><path d="M20 38c-2-18 7-24 16-24 10 0 16 8 14 24-2-8-6-11-12-12-7 0-15 3-18 12z" fill="#1c1a17"/></svg>
+        <em>Fits</em>
+      </div>
+    </div>
+  </div>
+  <h2 class="lead">All tools</h2>
+  <ToolCards blurbs />
+</Base>
+<style>
+  .home { display:grid; gap:36px; align-items:center; }
+  .home h1 { font-size:clamp(2.1rem,4.4vw,3.1rem); }
+  .home .row { margin:18px 0 0; }
+  /* Kept for screen readers; the cards speak for themselves. */
+  .lead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .form { display:none; justify-self:center; width:min(100%,400px); grid-template-columns:1fr 104px; gap:20px; padding:18px 22px; background:#fff; color:var(--ink); border-radius:6px; box-shadow:0 18px 40px #02251999; transform:rotate(1.5deg); }
+  .lines p { margin:0 0 12px; font:700 1.15rem/1.2 var(--display); }
+  .lines span { display:block; font-size:.8rem; color:var(--soft); }
+  .lines i { display:block; height:22px; margin-bottom:10px; border-bottom:1.5px solid var(--line); }
+  .meter { height:10px; margin:6px 0; border-radius:5px; background:var(--tint); overflow:hidden; }
+  .meter b { display:block; height:100%; width:96%; background:var(--accent); animation:shrink 1.4s .4s cubic-bezier(.3,.8,.3,1) backwards; transform-origin:left; }
+  .sizes { display:flex; gap:10px; align-items:baseline; } .sizes s { color:var(--soft); font-size:.9rem; } .sizes strong { font:700 1.5rem/1 var(--display); color:var(--accent); }
+  .photo { position:relative; align-self:start; padding:5px; border:1.5px dashed var(--soft); } .photo svg { display:block; width:100%; }
+  .photo em { position:absolute; right:-14px; bottom:-16px; padding:3px 14px; border-radius:4px; background:var(--gold); font:700 1.15rem/1.4 var(--display); transform:rotate(-8deg); animation:stamp .25s 1.6s ease-out backwards; }
+  @keyframes shrink { from { background:var(--warn); width:100%; } }
+  @keyframes stamp { from { opacity:0; transform:rotate(-8deg) scale(1.7); } }
+  @media (min-width:820px) { .home { grid-template-columns:1.1fr 1fr; } .form { display:grid; } }
+</style>

@@ -1,0 +1,58 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Dropzone from '../components/Dropzone.astro';
+const presets = [100, 200, 300, 500, 1000];
+---
+<Tool
+  slug="compress-pdf"
+  title="Compress PDF to 100 KB, 200 KB, 500 KB or any size | FitKB"
+  description="Reduce a PDF to the KB limit your form asks for. Works in your browser, so the document is never uploaded."
+  heading="Compress PDF"
+  intro="Shrink a PDF to your form’s KB limit, keeping text sharp when possible."
+>
+  <Dropzone accept="application/pdf,.pdf" label="Choose a PDF" />
+  <div class="limit">
+    <label for="target">Size limit</label>
+    <div class="row">
+      <span class="field"><input id="target" type="number" inputmode="decimal" min="1" step="any" value="200" /> KB</span>
+      <span class="presets" role="group" aria-label="Common limits">
+        {presets.map((kb) => <button type="button" class="quiet" data-kb={kb} aria-pressed="false">{kb}</button>)}
+      </span>
+    </div>
+  </div>
+  <button id="go" type="button" disabled>Compress</button>
+
+  <Fragment slot="help">
+    <h2>How to compress a PDF</h2>
+    <ol>
+      <li>Choose your PDF.</li>
+      <li>Type the largest size your form allows, or tap a common limit.</li>
+      <li>Press Compress. A long PDF can take a while on a phone.</li>
+      <li>Open the download and check that everything is readable before you submit it.</li>
+    </ol>
+    <h2>Questions</h2>
+    <h3>Will I still be able to select the text?</h3>
+    <p>Usually, if the size comes from photos inside the PDF. Only those photos are compressed. If that isn't enough, each page is turned into a picture, and the result tells you so.</p>
+    <h3>My scan is hard to read after compressing. What can I do?</h3>
+    <p>Use the highest limit the form accepts, and remove pages it doesn't ask for. Fewer pages leave more room for each one. Scanning again in good light, with the page filling the frame, also helps.</p>
+    <h3>Can I compress a PDF that has a password?</h3>
+    <p>Not directly. Open it with the password in a PDF viewer and save or print a copy without one, then compress that copy.</p>
+    <h3>My PDF is digitally signed. Is it safe to compress?</h3>
+    <p>Compressing changes the file, so the digital signature will no longer verify. If the form needs a signed PDF, submit the original. A file already under your limit is left exactly as it is.</p>
+  </Fragment>
+</Tool>
+
+<script>
+  import '../scripts/compress-pdf.ts';
+</script>
+
+<style>
+  .limit { margin-top: 18px; }
+  .limit > label { font-weight: 600; }
+  .limit .row { margin: 6px 0 16px; gap: 12px 18px; }
+  .field { display: inline-flex; align-items: center; gap: 8px; }
+  .field input { width: 6.5em; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { padding-inline: 11px; min-width: 48px; }
+  @media (max-width: 480px) { #go { width: 100%; } }
+</style>

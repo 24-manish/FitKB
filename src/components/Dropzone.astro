@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+interface Props { accept: string; multiple?: boolean; label: string; hint?: string }
+const { accept, multiple = false, label, hint } = Astro.props;
+---
+<label id="dropzone" class="dropzone" for="file">
+  <input id="file" type="file" accept={accept} multiple={multiple} />
+  <Icon name="upload" size={36} />
+  <span class="btn">{label}</span>
+  <span class="hint">{hint ?? 'or drop it here'}</span>
+</label>
+<p class="private"><Icon name="lock" size={16} /> Stays on your device. Nothing is uploaded.</p>

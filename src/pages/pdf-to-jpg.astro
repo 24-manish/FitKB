@@ -1,0 +1,49 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Dropzone from '../components/Dropzone.astro';
+---
+<Tool
+  slug="pdf-to-jpg"
+  title="PDF to JPG: save PDF pages as pictures | FitKB"
+  description="Save every page of a PDF as a JPG picture, or only the pages you need. Works in your browser with no upload."
+  heading="PDF to JPG"
+  intro="Save every page of a PDF as a picture, or only the pages you need."
+>
+  <Dropzone accept="application/pdf,.pdf" label="Choose a PDF" />
+  <form id="options" novalidate hidden>
+    <p class="chosen"><strong id="file-name"></strong> <span id="page-count" class="hint"></span></p>
+    <div class="row">
+      <label class="field">Quality
+        <select id="quality"><option value="150">Normal (150 dpi)</option><option value="250">High (250 dpi)</option></select>
+      </label>
+      <label class="field">Pages
+        <input id="range" type="text" autocomplete="off" placeholder="All, or 1-3, 5" aria-describedby="status" />
+      </label>
+    </div>
+    <button id="convert" type="submit">Convert to JPG</button>
+  </form>
+  <script>import '/src/scripts/pdf-to-jpg.ts';</script>
+
+  <Fragment slot="help">
+    <h2>How to turn a PDF into JPG</h2>
+    <ol>
+      <li>Choose your PDF.</li>
+      <li>Leave Pages empty for the whole file, or write the ones you need, such as 1-3, 5.</li>
+      <li>Press Convert to JPG. Download pages one by one, or all together as a ZIP.</li>
+    </ol>
+    <h2>Questions</h2>
+    <h3>Is my PDF uploaded?</h3>
+    <p>No. The pictures are made on your own phone or computer. Your PDF is never sent to us.</p>
+    <h3>Normal or high quality?</h3>
+    <p>Normal is enough for reading on a screen and gives smaller files. Choose high for small print or if you plan to print the picture. High can't add detail that a blurred scan doesn't have.</p>
+    <h3>The JPG is too big for my form. What can I do?</h3>
+    <p>Put it through <a href="/compress-image">Compress image</a>, where you can set the size limit in KB.</p>
+    <h3>How do I open the ZIP?</h3>
+    <p>On most phones and computers, tap or double-click it in your files app. If yours won't open it, download the pages one by one instead.</p>
+  </Fragment>
+</Tool>
+
+<style>
+  .chosen { margin:16px 0 0; overflow-wrap:anywhere; }
+  #range[aria-invalid] { border-color:var(--warn); }
+</style>

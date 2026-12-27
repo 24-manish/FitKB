@@ -1,0 +1,45 @@
+---
+import '@fontsource-variable/baloo-2/index.css';
+import '@fontsource/mukta/400.css';
+import '@fontsource/mukta/600.css';
+import '@fontsource/mukta/700.css';
+import '../styles/global.css';
+import displayFont from '@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2?url';
+import bodyFont from '@fontsource/mukta/files/mukta-latin-400-normal.woff2?url';
+import { tools } from '../lib/tools';
+/** Slot "hero" fills the green band; the default slot is the page below it. */
+interface Props { title: string; description: string; current?: string }
+const { title, description, current } = Astro.props;
+const links = tools.map((t) => ({ ...t, here: t.slug === current ? ('page' as const) : undefined }));
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a4a34" />
+    <!-- Inline, because the new page must opt in to the fade before its stylesheet is ready. -->
+    <style is:inline>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {[displayFont, bodyFont].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="band">
+      <header class="site wrap">
+        <a class="logo" href="/">Fit<b>KB</b></a>
+        <nav class="wide" aria-label="Tools">{links.map((t) => <a href={`/${t.slug}`} aria-current={t.here}>{t.name}</a>)}</nav>
+        <details class="menu">
+          <summary>Tools</summary>
+          <nav aria-label="Tools">{links.map((t) => <a href={`/${t.slug}`} aria-current={t.here}>{t.name}</a>)}</nav>
+        </details>
+      </header>
+      <div class="hero wrap"><slot name="hero" /></div>
+    </div>
+    <main class="wrap"><slot /></main>
+    <footer class="site-foot">
+      <div class="wrap"><span class="logo">Fit<b>KB</b></span><p>Get files ready for online forms, on your own device.</p><a href="/">All tools</a><a href="/privacy">Privacy</a></div>
+    </footer>
+  </body>
+</html>

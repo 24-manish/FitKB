@@ -1,0 +1,23 @@
+---
+import Base from './Base.astro';
+import ToolCards from '../components/ToolCards.astro';
+/** Default slot: the tool. Slot "help": the guide below it. */
+interface Props { slug: string; title: string; description: string; heading: string; intro: string }
+const { slug, title, description, heading, intro } = Astro.props;
+---
+<Base title={title} description={description} current={slug}>
+  <Fragment slot="hero">
+    <h1>{heading}</h1>
+    <p class="intro">{intro}</p>
+  </Fragment>
+  <section class="tool">
+    <slot />
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="results"></div>
+  </section>
+  <section class="help"><slot name="help" /></section>
+  <section class="more">
+    <h2>Other tools</h2>
+    <ToolCards except={slug} />
+  </section>
+</Base>

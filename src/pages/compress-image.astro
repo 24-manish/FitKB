@@ -1,0 +1,57 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Dropzone from '../components/Dropzone.astro';
+const presets = [20, 50, 100, 200, 500];
+---
+<Tool
+  slug="compress-image"
+  title="Compress image to 20 KB, 50 KB, 100 KB or any size | FitKB"
+  description="Reduce a photo or signature to the KB limit your form asks for. Works in your browser, so the picture is never uploaded."
+  heading="Compress image"
+  intro="Get a photo or signature under the exact KB limit your form allows."
+>
+  <Dropzone accept="image/*" multiple label="Choose pictures" hint="or drop them here. JPG, PNG or WebP" />
+  <div class="limit">
+    <label for="target">Size limit</label>
+    <div class="row">
+      <span class="field"><input id="target" type="number" inputmode="decimal" min="1" step="any" value="50" /> KB</span>
+      <span class="presets" role="group" aria-label="Common limits">
+        {presets.map((kb) => <button type="button" class="quiet" data-kb={kb} aria-pressed="false">{kb}</button>)}
+      </span>
+    </div>
+  </div>
+  <button id="go" type="button" disabled>Compress</button>
+
+  <Fragment slot="help">
+    <h2>How to compress a picture</h2>
+    <ol>
+      <li>Choose one or more pictures.</li>
+      <li>Type the largest size your form allows, or tap a common limit.</li>
+      <li>Press Compress, check the preview, and download the JPG.</li>
+    </ol>
+    <h2>Questions</h2>
+    <h3>Will my photo look worse?</h3>
+    <p>Slightly, if the limit is small. The tool keeps the picture as large as it can at a reasonable quality, and reduces width and height only when it has to. The new pixel size is shown with each result.</p>
+    <h3>The form also asks for a set width and height. What do I do?</h3>
+    <p>Crop or resize the picture to that shape first, then compress it here. If the file is already small enough after that, this tool leaves it exactly as it is. Otherwise, check the pixel size in the result, because it may have been reduced.</p>
+    <h3>What if the form says my file is too small?</h3>
+    <p>Some forms set a minimum size as well. Enter a limit close to the maximum the form allows. A very small or plain picture may still come out well below the limit, because there is not enough detail to fill it.</p>
+    <h3>What happens to a PNG with a transparent background?</h3>
+    <p>JPG has no transparency, so clear areas become white. That usually suits a signature.</p>
+  </Fragment>
+</Tool>
+
+<script>
+  import '../scripts/compress-image.ts';
+</script>
+
+<style>
+  .limit { margin-top: 18px; }
+  .limit > label { font-weight: 600; }
+  .limit .row { margin: 6px 0 16px; gap: 12px 18px; }
+  .field { display: inline-flex; align-items: center; gap: 8px; }
+  .field input { width: 6.5em; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { padding-inline: 13px; min-width: 48px; }
+  @media (max-width: 480px) { #go { width: 100%; } }
+</style>

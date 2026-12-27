@@ -1,0 +1,39 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Dropzone from '../components/Dropzone.astro';
+---
+<Tool
+  slug="merge-pdf"
+  title="Merge PDF: join, reorder, rotate and remove pages | FitKB"
+  description="Join several PDFs into one, or fix the page order of a single PDF. Rotate or remove pages too. Works in your browser with no upload."
+  heading="Merge PDF"
+  intro="Join PDFs into one file, or reorder and rotate the pages of a single PDF."
+>
+  <Dropzone accept="application/pdf,.pdf" multiple label="Add PDFs" hint="One or more files. You can add more later." />
+  <div id="workspace" hidden>
+    <div class="bar"><span class="hint">Pages follow this order. Use the arrows, or drag with a mouse.</span><button id="clear" class="quiet" type="button">Remove all</button></div>
+    <ol id="grid" role="list" aria-label="Pages in order"></ol>
+    <div class="row"><button id="make" type="button">Make PDF</button></div>
+  </div>
+  <script>import '/src/scripts/merge-pdf.ts';</script>
+
+  <Fragment slot="help">
+    <h2>How to merge PDFs</h2>
+    <ol>
+      <li>Add your PDFs. Every page appears as a small picture.</li>
+      <li>Move, rotate or remove pages until the order is right.</li>
+      <li>Press Make PDF and download the new file.</li>
+    </ol>
+    <h2>Questions</h2>
+    <h3>Are my PDFs uploaded?</h3>
+    <p>No. The files are opened and joined on your own phone or computer. They are never sent to us.</p>
+    <h3>Can I use this for just one PDF?</h3>
+    <p>Yes. Add one file to change its page order, turn sideways scans upright or remove blank pages. Your original file isn't changed.</p>
+    <h3>Does merging lower the quality?</h3>
+    <p>No. Pages are copied as they are, so the new file is roughly as big as its parts together. If that is too big for your form, use <a href="/compress-pdf">Compress PDF</a> afterwards.</p>
+    <h3>Can I merge locked or digitally signed PDFs?</h3>
+    <p>A PDF locked with a password has to be unlocked first. A digitally signed PDF can be merged, but its signature will no longer be valid in the new file. If a form needs the signed original, send that file as it is.</p>
+    <h3>Can I still fill in form fields after merging?</h3>
+    <p>Possibly not. Fillable boxes may stop working in the merged file, so fill in the form first, then merge it.</p>
+  </Fragment>
+</Tool>

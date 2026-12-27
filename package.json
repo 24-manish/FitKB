@@ -1,0 +1,28 @@
+{
+  "name": "fitkb",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/copy-pdfjs.mjs",
+    "dev": "npm run assets && astro dev",
+    "build": "npm run assets && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "^6.0.0",
+    "@fontsource/mukta": "^6.0.0",
+    "astro": "^5.18.2",
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "puppeteer-core": "^23.11.1",
+    "sharp": "^0.34.5",
+    "typescript": "^5.9.3"
+  }
+}

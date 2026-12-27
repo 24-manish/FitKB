@@ -1,0 +1,11 @@
+---
+import Icon from './Icon.astro';
+import { tools } from '../lib/tools';
+interface Props { except?: string; blurbs?: boolean }
+const { except, blurbs = false } = Astro.props;
+---
+<ul class:list={['cards', { compact: !blurbs }]}>
+  {tools.filter((t) => t.slug !== except).map((t) => (
+    <li><a href={`/${t.slug}`}><Icon name={t.slug} size={blurbs ? 34 : 26} /><span><strong>{t.name}</strong>{blurbs && <small>{t.blurb}</small>}</span></a></li>
+  ))}
+</ul>
